@@ -35,7 +35,7 @@ function [Q,chi,C] = discord(rho,A,B)
 	end
 
 	Nr = sqrt(N); % Reduced System Dimension
-	Nc = 1000; % Number of candidates
+	Nc = 10000;   % Number of candidates
 
 	taboos = {};
 	q_best = NaN;
@@ -45,7 +45,7 @@ function [Q,chi,C] = discord(rho,A,B)
 
 		% Initializations
 		chi = zeros(N,N);
-		M = 1000+instance; beta = 1;
+		M = 100+instance; beta = 1;
 
 		% Initial guess for the local unitaries
         if instance==1
@@ -135,7 +135,7 @@ function [Q,chi,C] = discord(rho,A,B)
 			% Update guess for the Quantum Discord
 			Q_ = qclab.rentropy(rho_,chi_);
 			% Rotate back to the computational basis
-			chi = Uaxb'*chi_*Uaxb; 
+			chi = Uaxb'*chi_*Uaxb;
 			% Determine if the new chi is in the taboo list
 			taboo = false;
 			Dl = zeros(1,numel(taboos));

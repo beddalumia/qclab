@@ -34,7 +34,7 @@ function S = rentropy(A,B)
 	if isequal(A*B,B*A)
 		% If A and B commute we can diagonalize simultaneously
 		[U,a] = eig(A,'vector');
-		b = diag(U*B*U');
+		b = diag(U'*B*U);
 		% and just compute the Kullback-Leibler divergence
 		S = KL_divergence(a,b);
         warning("QRE computed as a KL divergence as A and B commute")
