@@ -1,29 +1,24 @@
-function I = mutinfo(rho,rho_A,rho_B)
-	%% Mutual information of the state rho with respect to the A:B bipartion
+function I = mutinfo(rho)
+	%% Mutual information of the bipartite state rho
+	%
+	%  I = mutinfo(rho)
 	%
 	%  I(A:B) = S(ρ_A) + S(ρ_B) - S(ρ) == S( ρ || ρ_A ⊗ ρ_B )
 	%
-	%  where ρ_A = trace_B ( ρ ), ρ_B = trace_A ( ρ )
-	%  and S(ρ) denotes the von Neumann entropy of ρ
+	%  where ρ_A = trace_B ( ρ ), ρ_B = trace_A ( ρ ) are the reduced states
+	%  of the two subsystems, computed here with qclab.math.marginals (which
+	%  assumes a bipartition in two factors of equal dimension, ordered as in
+	%  kron(A,B)), and S(ρ) denotes the von Neumann entropy of ρ.
 	%
-	%  Copyright: Gabriele Bellomia, 2025
+	%  Copyright: Gabriele Bellomia, 2025-2026
 	%
-	%  See also: qclab.eentropy
-	%
-	% NOTE: For now we are leaving out the issue of defining an ergonomic API
-	%       to select the A and B bipartition, let's just assume that the user
-	%       can do his traces and pass ρ, ρ_A and ρ_B. In the future we want 
-	%       the function to perform the traces itself, of course.
+	%  See also: qclab.eentropy, qclab.math.marginals
 
 	if not(qclab.math.is_rdm(rho))
-		warning("The first argument is not a well defined density matrix")
+		warning("The argument is not a well defined density matrix")
 	end
-	if not(qclab.math.is_rdm(rho_A))
-		warning("The second argument is not a well defined density matrix")
-	end
-	if not(qclab.math.is_rdm(rho_B))
-		warning("The third argument is not a well defined density matrix")
-	end
+
+	[rho_A, rho_B] = qclab.math.marginals(rho);
 
 	S = qclab.eentropy(rho);
 	A = qclab.eentropy(rho_A);

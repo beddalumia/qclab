@@ -216,7 +216,7 @@ function [Q,chi,C,L] = discord(rho)
 	% which closes the identity I(rho) = Q + C - L.
     chi = chi_best;
     [chiA, chiB] = qclab.math.marginals(chi);
-    C = qclab.mutinfo(chi, chiA, chiB);
+    C = qclab.mutinfo(chi);
     [A, B] = qclab.math.marginals(rho);
     L = qclab.eentropy(chiA) + qclab.eentropy(chiB) - qclab.eentropy(A) - qclab.eentropy(B);
     if L < -1E-8
