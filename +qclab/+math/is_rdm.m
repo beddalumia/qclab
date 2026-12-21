@@ -19,7 +19,7 @@ function answer = is_rdm(rho)
 		answer = false;
 	end
 
-	if abs(rho-conj(rho'))>1E-12
+	if any(abs(rho-rho') > 1E-12, 'all')
 		warning("The matrix is not hermitian!")
 		answer = false;
 	end

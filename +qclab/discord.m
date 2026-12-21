@@ -1,27 +1,34 @@
-function [Q,chi,C] = discord(rho,A,B)
+function [Q,chi,C,L] = discord(rho)
 	%% Compute Quantum Discord and Classical Correlations
 	%  in the information geometry framework, assuming a
 	%  metric induced by the Quantum Relative Entropy.
 	%
-	%  [Q,chi,C] = discord(rho,A,B)
+	%  [Q,chi,C,L] = discord(rho)
 	%
 	%  with
 	%
 	%        rho: given density matrix (mixed or pure)
-	%        A,B: bipartite reduced density matrices
-	%        chi: closest pseudo-classical state
-	%        Q:   quantum discord S(rho||chi)
-	%        C:   classical correlations S(chi||A⊗B)
+	%        chi: closest pseudo-classical state (i.e. rho 
+	%             dephased in the optimal local product basis)
+	%        Q:   quantum discord S(rho || chi)
+	%        C:   classical correlations S(chi || chi_A ⊗ chi_B)
+	%             i.e. the mutual information of chi [Modi et al. 2010]
+	%        L:   "local term"  S(A ⊗ B || chi_A ⊗ chi_B) ≥ 0, so that
 	%
-	%  A and B are the reduced density matrices of rho, 
-	%  associated to a given bipartition. NB: For now we
-	%  assume a fixed bipartition, we'll see how to get
-	%  an ergonomic generalized API in the future.
+	%                 I(rho) = Q + C - L ≤ Q + C
 	%
-	%  Copyright: Gabriele Bellomia, 2025
+	%             L vanishes when the optimal local basis leaves the
+	%             marginals of rho unchanged, i.e. when the chi and the 
+	%             closest uncorrelated state rho_A ⊗ rho_B are diagonal
+	%             in the same basis.
+	%
+	%
+	%  Copyright: Gabriele Bellomia, 2025, improved in 2026 with the help 
+	%             of Claude Fable 5.1 by Anthropic.
 	%  
-	%  Ref: Lexin Ding et al 2023 Quantum Sci. Technol. 8 015015
-	%       (but we implement some additional tricks to minimize)
+	%  Ref: K. Modi et al 2010 Phys. Rev. Lett. 104 080501 (definitions)
+	%       Lexin Ding et al 2023 Quantum Sci. Technol. 8 015015 (algortithm)
+	%       > but we implement some additional tricks for the minimization
 
 	N = size(rho,1); 
 	if mod(N,4)~=0
@@ -200,21 +207,26 @@ function [Q,chi,C] = discord(rho,A,B)
 
 	end
 
-	% Once we finish, we can compute the classical correlations
-	% contained in the candidate closest pseudo-classical state
-	C = qclab.mutinfo(chi_best,A,B); % More reliable for diagonal rho
-	c = qclab.rentropy(chi_best,kron(A,B));
-	if abs(C-c)>1E-12
-		warning("The closest pseudo-classical state might be pathological.");
-		fprintf("χ* = \n\n")
-		disp(chi_best)
-		qclab.math.is_rdm(chi_best);
-    end
+	% Once we finish, we compute the classical correlations contained in
+	% the closest pseudo-classical state, following Modi et al. (2010):
+	% C = S(chi || chi_A ⊗ chi_B), the mutual information of chi with its
+	% OWN marginals (chi_A, chi_B are the dephased marginals of rho, so in
+	% general they differ from A and B). The mismatch is the local term
+	% L = S(A ⊗ B || chi_A ⊗ chi_B) = S(chi_A)+S(chi_B)-S(A)-S(B) >= 0,
+	% which closes the identity I(rho) = Q + C - L.
     chi = chi_best;
+    [chiA, chiB] = qclab.math.marginals(chi);
+    C = qclab.mutinfo(chi, chiA, chiB);
+    [A, B] = qclab.math.marginals(rho);
+    L = qclab.eentropy(chiA) + qclab.eentropy(chiB) - qclab.eentropy(A) - qclab.eentropy(B);
+    if L < -1E-8
+        warning("Negative local term L = %.3e: marginals of χ* inconsistent with those of ρ", L);
+    end
 
 	% Final sanity check and return
     Q = q_best;
 	assert(abs(imag(Q))<1E-12,"Imaginary discord!"); Q = real(Q);
 	assert(abs(imag(C))<1E-12,"Imaginary classical correlations!"); C = real(C);
+	assert(abs(imag(L))<1E-12,"Imaginary local term!"); L = real(L);
 
 end
